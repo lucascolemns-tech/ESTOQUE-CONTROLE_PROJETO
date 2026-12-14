@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-label="Espaço reservado para uma captura da documentação">
+  <rect width="1200" height="620" rx="28" fill="#10172a"/>
+  <rect x="32" y="32" width="1136" height="556" rx="18" fill="#f3f6fb"/>
+  <rect x="32" y="32" width="1136" height="62" rx="18" fill="#17243a"/>
+  <circle cx="68" cy="63" r="7" fill="#ff8275"/><circle cx="92" cy="63" r="7" fill="#f4c46d"/><circle cx="116" cy="63" r="7" fill="#6ad6a2"/>
+  <text x="600" y="240" text-anchor="middle" fill="#1d2c49" font-family="Segoe UI,Arial,sans-serif" font-size="36" font-weight="700">Captura da documentação</text>
+  <text x="600" y="292" text-anchor="middle" fill="#52617a" font-family="Segoe UI,Arial,sans-serif" font-size="22">Substitua este espaço por uma captura ou GIF de /docs</text>
+  <rect x="290" y="365" width="620" height="74" rx="12" fill="#dce8f5"/>
+  <text x="600" y="411" text-anchor="middle" fill="#167f82" font-family="Consolas,monospace" font-size="21">Estoque &amp; Pedidos · FastAPI · PostgreSQL</text>
+</svg>
