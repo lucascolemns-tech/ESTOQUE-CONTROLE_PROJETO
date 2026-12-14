@@ -148,9 +148,9 @@ function renderProducts() {
     const editButton = document.createElement("button");
     editButton.className = "table-action";
     editButton.type = "button";
-    editButton.textContent = "Editar";
-    editButton.setAttribute("aria-label", `Editar ${product.name}`);
-    editButton.addEventListener("click", () => openEditDialog(product));
+    editButton.textContent = "Ver / editar";
+    editButton.setAttribute("aria-label", `Consultar e editar ${product.name}`);
+    editButton.addEventListener("click", () => openEditDialog(product.id));
     actionCell.append(editButton);
     row.append(actionCell);
     elements.productsBody.append(row);
@@ -233,16 +233,21 @@ async function refreshData() {
   renderSummary();
 }
 
-function openEditDialog(product) {
-  const form = elements.editForm;
-  form.elements.product_id.value = String(product.id);
-  form.elements.sku.value = product.sku;
-  form.elements.name.value = product.name;
-  form.elements.description.value = product.description ?? "";
-  form.elements.price.value = String(product.price);
-  form.elements.stock_quantity.value = String(product.stock_quantity);
-  elements.editDialog.showModal();
-  form.elements.sku.focus();
+async function openEditDialog(productId) {
+  try {
+    const product = await request(`/api/v1/products/${productId}`);
+    const form = elements.editForm;
+    form.elements.product_id.value = String(product.id);
+    form.elements.sku.value = product.sku;
+    form.elements.name.value = product.name;
+    form.elements.description.value = product.description ?? "";
+    form.elements.price.value = String(product.price);
+    form.elements.stock_quantity.value = String(product.stock_quantity);
+    elements.editDialog.showModal();
+    form.elements.sku.focus();
+  } catch (error) {
+    showError(error);
+  }
 }
 
 function formProductValues(form) {
