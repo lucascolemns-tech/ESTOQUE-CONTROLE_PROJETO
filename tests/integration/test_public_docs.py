@@ -13,7 +13,8 @@ def test_landing_page_and_static_brand_assets(client: TestClient) -> None:
     assert "Estoque em ordem." in landing.text
     assert 'href="/painel"' in landing.text
     assert 'href="/docs"' in landing.text
-    assert 'href="/redoc"' in landing.text
+    assert 'href="/redoc"' not in landing.text
+    assert client.get("/redoc").status_code == 200
     assert stylesheet.status_code == 200
     assert "feature-grid" in stylesheet.text
     assert favicon.status_code == 200
