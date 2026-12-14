@@ -1,101 +1,103 @@
 # Estoque & Pedidos
 
-API de demonstração para cadastrar produtos e registrar pedidos sem vender unidades que não existem.
+Backend de portfólio para gerenciar um catálogo e registrar pedidos sem vender unidades acima do estoque disponível.
 
-![Prévia da documentação interativa — substituir por uma captura ou GIF real de `/docs`](docs/images/docs-preview-placeholder.svg)
+![Prévia da documentação interativa — substitua por uma captura real de `/painel` ou `/docs`](docs/images/docs-preview-placeholder.svg)
 
 ## O projeto
 
-O backend oferece catálogo de produtos, controle de estoque e histórico de pedidos. O PostgreSQL protege a última unidade contra compras concorrentes com uma atualização condicional dentro da transação do pedido.
+O sistema permite cadastrar e consultar produtos, atualizar preços e quantidades, criar pedidos com vários produtos e consultar o histórico de compras. A interface em `/painel` usa a API na mesma origem. O PostgreSQL protege o saldo quando pedidos concorrentes tentam comprar as mesmas unidades.
 
-### Fluxo de um pedido
+Este projeto demonstra decisões de persistência e concorrência além das operações CRUD: uma compra verifica e reduz estoque em uma atualização condicional no banco, e a redução e o registro do pedido pertencem à mesma transação.
 
-```mermaid
-flowchart TD
-    A[POST /api/v1/orders] --> B{Produto existe?}
-    B -->|Não| C[404: produto não encontrado]
-    B -->|Sim| D{UPDATE atômico: estoque >= quantidade?}
-    D -->|Não| E[Rollback e resposta 409]
-    D -->|Sim| F[Registrar pedido e itens]
-    F --> G{Commit da transação}
-    G -->|Sucesso| H[201: pedido criado]
-    G -->|Falha| I[Rollback de estoque e pedido]
-```
+### Acessos locais
+
+- Página de apresentação: <http://localhost:8000/>
+- Painel de gerenciamento: <http://localhost:8000/painel>
+- Swagger interativo: <http://localhost:8000/docs>
+- Referência ReDoc: <http://localhost:8000/redoc>
+- Verificação de saúde: <http://localhost:8000/health>
+
+## Funcionalidades
+
+- Cadastro, listagem, consulta individual e atualização parcial de produtos.
+- Criação de pedidos com um ou mais produtos.
+- Histórico paginado e consulta individual de pedidos.
+- Redução de estoque protegida contra concorrência e rollback integral quando há falha.
+- Respostas de erro consistentes, com `404` para registros ausentes, `409` para conflitos e `422` para dados inválidos.
+- Seis produtos de exemplo carregados na primeira inicialização por padrão; a carga é idempotente por código.
+- Painel em português para operar produtos e pedidos sem instalar um framework JavaScript.
 
 ## Tecnologias
 
 - Python 3.15 e FastAPI
-- PostgreSQL 18, SQLAlchemy 2.x e Alembic
+- PostgreSQL 18, SQLAlchemy 2.x, Psycopg e Alembic
+- Pydantic para validação de entrada e saída
 - Pytest, Ruff e Pyright
-- Docker Compose
+- Docker Compose e GitHub Actions
+- HTML, CSS e JavaScript nativos para o painel
 
 ## Arquitetura
 
-O código separa transporte HTTP, regras de negócio e acesso ao banco:
+O projeto separa HTTP, regras de negócio e persistência. Assim, handlers ficam pequenos, e a política de estoque pode ser entendida e testada sem depender de lógica colocada na interface.
 
-- `app/api/v1/routes/` recebe e responde às chamadas HTTP. As rotas delegam as operações aos serviços.
-- `app/schemas/` define os contratos de entrada e saída e valida os dados com Pydantic.
-- `app/services/` aplica as regras de produtos e pedidos. A criação de um pedido controla a transação que reduz o estoque e registra o pedido.
-- `app/repositories/` concentra as consultas SQLAlchemy usadas pelos serviços.
-- `app/models/` representa as tabelas `products`, `orders` e `order_items`.
-- `migrations/` mantém o histórico do schema gerenciado pelo Alembic.
-
-Essa divisão deixa as rotas pequenas e permite testar as regras de negócio sem colocar consultas SQL nos handlers.
-
-## Como executar
-
-Pré-requisitos: Python 3.15 e Docker Desktop com Docker Compose. O banco roda em contêiner; não precisa instalar PostgreSQL na máquina.
-
-No PowerShell, dentro da pasta do projeto:
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build
+```mermaid
+flowchart LR
+    UI[HTML, CSS e JavaScript] -->|HTTP na mesma origem| ROUTES[Rotas FastAPI]
+    CLIENT[Swagger ou cliente API] --> ROUTES
+    ROUTES --> SCHEMAS[Schemas Pydantic]
+    ROUTES --> SERVICES[Serviços]
+    SERVICES --> REPOS[Repositórios]
+    REPOS --> ORM[SQLAlchemy]
+    ORM --> DB[(PostgreSQL)]
+    MIGRATIONS[Alembic] --> DB
 ```
 
-Abra <http://localhost:8000/> para a página inicial, <http://localhost:8000/painel> para gerenciar produtos e pedidos, <http://localhost:8000/docs> para explorar a API ou <http://localhost:8000/redoc> para consultar a referência.
+| Camada | Responsabilidade |
+| --- | --- |
+| `app/api/v1/routes/` | Receber chamadas HTTP, declarar contratos OpenAPI e delegar ao serviço apropriado. |
+| `app/schemas/` | Validar payloads e descrever respostas com Pydantic. |
+| `app/services/` | Aplicar regras de produtos e pedidos; definir a transação de uma compra. |
+| `app/repositories/` | Executar consultas SQLAlchemy e operações de persistência. |
+| `app/models/` | Mapear produtos, pedidos e itens para tabelas e restrições do PostgreSQL. |
+| `app/db/` e `app/core/` | Configuração de sessão, base ORM, configurações e erros de domínio. |
+| `app/static/` | Página inicial, painel e identidade visual do Swagger. |
+| `migrations/` | Histórico versionado das alterações no banco via Alembic. |
 
-Por padrão, `SEED_DEMO_DATA=true` inclui seis produtos de demonstração na inicialização, sem duplicar SKUs existentes. Para desligar os dados de exemplo, defina `SEED_DEMO_DATA=false` no `.env`. Com a API em execução, também é possível cadastrar os produtos manualmente pelo script:
+## Modelo de dados
 
-```powershell
-docker compose exec api python -m app.seed
+```mermaid
+erDiagram
+    PRODUCTS ||--o{ ORDER_ITEMS : aparece_em
+    ORDERS ||--|{ ORDER_ITEMS : contem
+    PRODUCTS {
+        bigint id PK
+        varchar sku UK
+        varchar name
+        numeric price
+        bigint stock_quantity
+    }
+    ORDERS {
+        bigint id PK
+        timestamptz created_at
+    }
+    ORDER_ITEMS {
+        bigint order_id PK, FK
+        bigint product_id PK, FK
+        bigint quantity
+        numeric unit_price
+    }
 ```
 
-## Exemplos rápidos
+`products` guarda o saldo atual e tem restrições de banco para código único, preço não negativo e estoque não negativo. `orders` registra o momento da compra. `order_items` associa produtos ao pedido, exige quantidade positiva e armazena o preço unitário praticado naquele pedido.
 
-Cadastre um teclado mecânico:
+O preço histórico fica no item porque o preço atual do produto pode mudar depois da compra. Valores monetários usam `NUMERIC(12, 2)` e `Decimal`, e a API os serializa como texto — por exemplo, `"249.90"` — para não converter dinheiro para ponto flutuante.
 
-```bash
-curl -X POST http://localhost:8000/api/v1/products \
-  -H "Content-Type: application/json" \
-  -d '{"sku":"KB-001","name":"Teclado mecânico","description":"Teclado compacto USB-C","price":"249.90","stock_quantity":18}'
-```
+## Decisões de projeto
 
-Consulte `GET /api/v1/products` e use o ID de um produto para fazer um pedido:
+### Atualização condicional em vez de leitura e gravação separadas
 
-```bash
-curl -X POST http://localhost:8000/api/v1/orders \
-  -H "Content-Type: application/json" \
-  -d '{"items":[{"product_id":1,"quantity":1}]}'
-```
-
-Veja o histórico em `GET /api/v1/orders`. Os preços aparecem como texto decimal, por exemplo `"249.90"`, para evitar arredondamento de ponto flutuante.
-
-## Endpoints
-
-| Método | Endpoint | O que faz |
-| --- | --- | --- |
-| `POST` | `/api/v1/products` | Cadastra um produto |
-| `GET` | `/api/v1/products` | Lista produtos com paginação |
-| `GET` | `/api/v1/products/{product_id}` | Consulta um produto |
-| `PATCH` | `/api/v1/products/{product_id}` | Atualiza dados, preço ou estoque |
-| `POST` | `/api/v1/orders` | Registra um pedido |
-| `GET` | `/api/v1/orders` | Consulta o histórico de pedidos |
-| `GET` | `/api/v1/orders/{order_id}` | Consulta um pedido |
-
-## Concorrência e transações
-
-Ao comprar uma unidade, a API executa no PostgreSQL:
+Para cada item do pedido, o repositório executa uma única instrução:
 
 ```sql
 UPDATE products
@@ -104,26 +106,117 @@ WHERE id = :product_id AND stock_quantity >= :quantity
 RETURNING price;
 ```
 
-Se outra compra consumir o saldo enquanto esta atualização aguarda, o PostgreSQL reavalia a condição. Só a atualização que encontra saldo suficiente retorna uma linha; a outra recebe `409 Conflict`. A redução de estoque e o registro do pedido e dos itens pertencem à mesma transação. Qualquer falha desfaz todas as alterações.
+A condição de saldo suficiente é avaliada no mesmo comando que reduz o estoque. Se não houver unidades suficientes, nenhuma linha é atualizada. O serviço diferencia esse caso de um ID inexistente e responde com `409 Conflict` ou `404 Not Found`, respectivamente.
 
-A atualização condicional foi escolhida porque testa a disponibilidade e altera o estoque em uma única instrução: não há uma leitura separada entre a checagem e a redução. O próprio PostgreSQL serializa atualizações concorrentes da mesma linha e reavalia a condição após a espera pelo bloqueio. `SELECT ... FOR UPDATE` também seria válido, mas exigiria selecionar e bloquear cada produto antes de conferir e atualizar o saldo. Ele pode ser útil quando a decisão depende de várias leituras, enquanto aqui a regra cabe diretamente no `UPDATE`. Em pedidos com vários produtos, a API processa os IDs em ordem crescente para reduzir a chance de deadlock entre pedidos sobrepostos.
+No nível padrão `READ COMMITTED` do PostgreSQL, duas atualizações da mesma linha são serializadas pelo banco. Se uma delas aguarda a outra, o PostgreSQL reavalia o `WHERE` contra a versão atualizada da linha antes de aplicar a segunda alteração. Por isso, duas compras pela última unidade não conseguem ambas reduzir o saldo.
 
-## Testes e verificações
+Também seria possível usar `SELECT ... FOR UPDATE`: selecionar e bloquear o produto, verificar o saldo na aplicação e então atualizar. Essa estratégia é válida, especialmente quando a decisão depende de várias leituras ou regras. Neste caso, a regra cabe no `UPDATE` condicional, que evita separar a checagem da escrita e mantém o invariante junto da alteração. Para pedidos com vários produtos, o serviço processa IDs em ordem crescente; uma ordem estável reduz a chance de deadlock entre pedidos que compartilham produtos.
 
-Os testes usam PostgreSQL real em um banco separado. A suíte cobre serviços, endpoints, 16 compras concorrentes pela última unidade e rollback forçado por uma falha no registro do pedido:
+### Um limite transacional para todo o pedido
+
+`create_order` abre uma transação antes de reduzir qualquer saldo. Nela, o serviço:
+
+1. Reduz condicionalmente o estoque de cada produto.
+2. Usa os preços retornados pelo banco para montar os itens históricos.
+3. Registra o pedido e os itens.
+4. Confirma a transação ao sair com sucesso do bloco transacional.
+
+Se qualquer produto estiver sem saldo ou se a gravação do pedido falhar, a exceção sai do bloco e o SQLAlchemy/PostgreSQL faz rollback. Isso reverte as reduções anteriores e impede que fique estoque reservado sem pedido correspondente.
+
+### Interface sem regras de negócio
+
+O painel é servido pelo próprio FastAPI e chama as rotas existentes na mesma origem. Isso evita configurar CORS ou adicionar Node.js para compilar a interface. O navegador monta os payloads e mostra respostas, mas validação, saldo disponível, transação e decisão de aceitar a compra permanecem no backend e no banco.
+
+O formulário chama o código de produto de “Código” para facilitar o uso. O campo enviado pela API continua se chamando `sku`, sem alteração do contrato público.
+
+## Como executar
+
+Pré-requisitos: Docker Desktop com Docker Compose. O banco PostgreSQL é iniciado em contêiner; não é necessário instalar PostgreSQL no Windows.
+
+No PowerShell, na pasta do projeto, crie `.env` a partir do exemplo se ainda não existir e inicie os serviços:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Se o arquivo `.env` já existir, pule o `Copy-Item`. A API aplica as migrações Alembic na inicialização e, com `SEED_DEMO_DATA=true`, inclui seis produtos de demonstração sem duplicar códigos existentes.
+
+Para desligar a carga de exemplo, defina `SEED_DEMO_DATA=false` no `.env`. Com a API e o banco rodando, também é possível executar o script novamente:
+
+```powershell
+docker compose exec api python -m app.seed
+```
+
+## Exemplos da API
+
+Cadastrar um teclado mecânico:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/products \
+  -H "Content-Type: application/json" \
+  -d '{"sku":"KB-001","name":"Teclado mecânico","description":"Teclado compacto USB-C","price":"249.90","stock_quantity":18}'
+```
+
+Consultar `GET /api/v1/products`, selecionar um ID e criar um pedido:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/orders \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"product_id":1,"quantity":1}]}'
+```
+
+O histórico está em `GET /api/v1/orders`; um pedido específico pode ser consultado em `GET /api/v1/orders/{order_id}`. O Swagger em `/docs` também traz exemplos para chamadas válidas e estoque insuficiente.
+
+## Endpoints
+
+| Método | Endpoint | O que faz |
+| --- | --- | --- |
+| `POST` | `/api/v1/products` | Cadastra um produto. |
+| `GET` | `/api/v1/products` | Lista produtos com paginação. |
+| `GET` | `/api/v1/products/{product_id}` | Consulta um produto. |
+| `PATCH` | `/api/v1/products/{product_id}` | Atualiza parcialmente os dados do produto. |
+| `POST` | `/api/v1/orders` | Cria um pedido e reduz o estoque na mesma transação. |
+| `GET` | `/api/v1/orders` | Consulta o histórico paginado. |
+| `GET` | `/api/v1/orders/{order_id}` | Consulta um pedido e seus itens. |
+
+## Testes e o que eles demonstram
+
+Os testes usam PostgreSQL real em um banco separado do banco de desenvolvimento. As regras de serviço, rotas HTTP, restrições e transações são verificadas com sessões e conexões reais; a camada de banco não é substituída por mocks.
 
 ```powershell
 docker compose --profile test run --build --rm test
 ```
 
-O GitHub Actions executa Ruff, Pyright e a suíte de testes em cada push e pull request.
+A suíte inclui:
 
-## Limitações conhecidas
+- Testes de serviço para snapshot de preço, redução de saldo e rollback quando uma linha do pedido não tem estoque.
+- Testes de integração dos endpoints, validação e respostas de erro.
+- Um teste concorrente que inicia 16 compras pela última unidade: exatamente uma deve responder `201`, as outras 15 respondem `409`, o saldo final é zero e existe apenas um pedido.
+- Um teste de rollback que instala temporariamente um gatilho PostgreSQL para forçar uma falha ao inserir o pedido; a resposta é `500`, o saldo volta ao valor original e nenhum pedido permanece.
+- Testes do painel e dos arquivos estáticos, além da garantia de que `/painel` não aparece no schema OpenAPI.
 
-- Sem autenticação ou controle de acesso.
-- Sem reserva de carrinho ou prazo de expiração.
-- Uma única instância PostgreSQL, sem réplica ou failover.
-- Sem pagamento, cancelamento de pedido ou livro-razão de ajustes de estoque.
+O GitHub Actions roda Ruff, Pyright e a suíte PostgreSQL em cada push e pull request.
+
+## Conclusões
+
+O experimento central confirma que concorrência de estoque não deve depender de uma checagem feita apenas na aplicação. A condição `stock_quantity >= quantity` precisa participar da própria operação de escrita no banco, onde atualizações concorrentes da mesma linha são coordenadas.
+
+A transação une a alteração do saldo ao registro comercial: ou o estoque e o pedido são persistidos juntos, ou nenhum dos dois é. O teste com falha forçada verifica esse comportamento em PostgreSQL, em vez de inferi-lo apenas pelo código.
+
+O resultado é um backend pequeno e demonstrável em entrevista: a API continua simples de explorar, enquanto os invariantes importantes ficam explícitos nas consultas, nas restrições, nos limites transacionais e nos testes.
+
+## Limitações conhecidas e próximos passos
+
+- Sem autenticação ou controle de acesso; qualquer pessoa com acesso à API pode alterar o catálogo.
+- Sem reservas de carrinho ou expiração; o estoque só é baixado quando o pedido é criado.
+- Sem pagamento, cancelamento de pedidos ou reposição automática de estoque ao cancelar.
+- Sem livro-razão de movimentações; o produto guarda apenas o saldo atual.
+- Uma instância PostgreSQL, sem réplica ou failover.
+- Sem paginação interativa infinita no painel; ele mostra os primeiros 100 produtos e pedidos retornados pela API.
+- O teste de concorrência valida múltiplas chamadas simultâneas em um único processo de teste e uma instância PostgreSQL local.
+
+Próximas evoluções possíveis incluem autenticação, fluxo de cancelamento com restituição de estoque, histórico de movimentações e paginação no painel.
 
 ## Licença
 
