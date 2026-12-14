@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d1425" />
+    <meta
+      name="description"
+      content="Painel para gerenciar produtos, estoque, pedidos e histórico de compras."
+    />
+    <title>Painel de gestão — Estoque &amp; Pedidos</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/site.css" />
+    <link rel="stylesheet" href="/static/painel.css" />
+    <script src="/static/painel.js" defer></script>
+  </head>
+  <body class="panel-page">
+    <nav class="nav panel-nav panel-shell" aria-label="Navegação principal">
+      <a class="brand" href="/" aria-label="Estoque e Pedidos, início">
+        <img src="/static/logo.svg" alt="" width="38" height="38" />
+        <span>Estoque<span class="brand-mark">&amp;</span>Pedidos</span>
+      </a>
+      <div class="panel-nav-links">
+        <a href="/docs">Documentação da API</a>
+        <a class="button button-primary" href="/">Voltar ao início</a>
+      </div>
+    </nav>
+
+    <main class="panel-shell panel-main">
+      <header class="panel-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> PAINEL DE OPERAÇÃO</p>
+          <h1>Estoque sob controle.</h1>
+          <p>Acompanhe produtos e pedidos em um só lugar.</p>
+        </div>
+        <button class="button button-secondary" id="refresh-button" type="button">
+          Atualizar dados
+        </button>
+      </header>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="summary-grid" aria-label="Resumo do estoque">
+        <article class="summary-card">
+          <span>Produtos cadastrados</span>
+          <strong id="product-count">—</strong>
+        </article>
+        <article class="summary-card">
+          <span>Produtos com estoque baixo</span>
+          <strong id="low-stock-count">—</strong>
+        </article>
+        <article class="summary-card">
+          <span>Pedidos registrados</span>
+          <strong id="order-count">—</strong>
+        </article>
+      </section>
+
+      <div class="panel-grid">
+        <section class="panel-card catalog-card" id="catalogo" aria-labelledby="catalog-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">CATÁLOGO</p>
+              <h2 id="catalog-title">Produtos</h2>
+            </div>
+            <label class="search-label" for="product-search">
+              <span class="sr-only">Buscar produto</span>
+              <input id="product-search" type="search" placeholder="Buscar produto…" />
+            </label>
+          </div>
+
+          <form id="product-form" class="form-grid">
+            <label>
+              SKU
+              <input name="sku" required minlength="1" maxlength="64" placeholder="KB-001" />
+            </label>
+            <label>
+              Nome
+              <input
+                name="name"
+                required
+                minlength="1"
+                maxlength="200"
+                placeholder="Teclado mecânico"
+              />
+            </label>
+            <label class="field-wide">
+              Descrição <span class="optional-label">(opcional)</span>
+              <input name="description" maxlength="4000" placeholder="Detalhes do produto" />
+            </label>
+            <label>
+              Preço (R$)
+              <input
+                name="price"
+                type="text"
+                inputmode="decimal"
+                pattern="[0-9]{1,10}([.][0-9]{1,2})?"
+                title="Use ponto para separar os centavos, por exemplo 249.90."
+                required
+                placeholder="249.90"
+              />
+            </label>
+            <label>
+              Quantidade inicial
+              <input
+                name="stock_quantity"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]+"
+                required
+                placeholder="18"
+              />
+            </label>
+            <div class="field-wide form-actions">
+              <button class="button button-primary" type="submit">Cadastrar produto</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Produtos e quantidades disponíveis em estoque</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Produto</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Estoque</th>
+                  <th scope="col">Preço</th>
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody id="products-body"></tbody>
+            </table>
+            <p id="products-empty" class="empty-state" hidden>Nenhum produto encontrado.</p>
+          </div>
+        </section>
+
+        <section class="panel-card order-card" aria-labelledby="order-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">NOVA COMPRA</p>
+              <h2 id="order-title">Criar pedido</h2>
+            </div>
+            <span class="transaction-mark" aria-label="Estoque e pedido na mesma transação">↗</span>
+          </div>
+          <p class="card-description">
+            Escolha um ou mais produtos. O estoque é validado pelo PostgreSQL ao confirmar.
+          </p>
+          <form id="order-form">
+            <label for="order-product">Produto</label>
+            <select id="order-product" required>
+              <option value="">Selecione um produto</option>
+            </select>
+            <div class="quantity-row">
+              <label for="order-quantity">Quantidade</label>
+              <input id="order-quantity" type="number" min="1" max="2147483647" value="1" required />
+              <button class="button button-secondary" id="add-order-line" type="button">
+                Adicionar
+              </button>
+            </div>
+            <h3 class="order-lines-title">Itens do pedido</h3>
+            <ul id="order-lines" class="order-lines" aria-live="polite"></ul>
+            <p id="order-lines-empty" class="empty-state">Adicione produtos ao pedido.</p>
+            <button class="button button-primary order-submit" type="submit">
+              Confirmar pedido
+            </button>
+          </form>
+        </section>
+
+        <section class="panel-card history-card" id="historico" aria-labelledby="history-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">ATIVIDADE RECENTE</p>
+              <h2 id="history-title">Histórico de pedidos</h2>
+            </div>
+            <span class="history-hint">Últimos 100 pedidos</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Pedidos recentes, itens e totais</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pedido</th>
+                  <th scope="col">Data</th>
+                  <th scope="col">Itens</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+            <p id="orders-empty" class="empty-state" hidden>Nenhum pedido registrado ainda.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-title">
+      <form id="edit-form" class="edit-form">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">CATÁLOGO</p>
+            <h2 id="edit-title">Editar produto</h2>
+          </div>
+          <button class="icon-button" id="close-edit" type="button" aria-label="Fechar edição">
+            ×
+          </button>
+        </div>
+        <input name="product_id" type="hidden" />
+        <label>SKU<input name="sku" required minlength="1" maxlength="64" /></label>
+        <label>Nome<input name="name" required minlength="1" maxlength="200" /></label>
+        <label>Descrição<input name="description" maxlength="4000" /></label>
+        <label>
+          Preço (R$)
+          <input
+            name="price"
+            type="text"
+            inputmode="decimal"
+            pattern="[0-9]{1,10}([.][0-9]{1,2})?"
+            required
+          />
+        </label>
+        <label>
+          Quantidade em estoque
+          <input name="stock_quantity" type="text" inputmode="numeric" pattern="[0-9]+" required />
+        </label>
+        <div class="form-actions">
+          <button class="button button-secondary" id="cancel-edit" type="button">Cancelar</button>
+          <button class="button button-primary" type="submit">Salvar alterações</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

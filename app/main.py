@@ -130,6 +130,12 @@ def create_app(
 
         return HTMLResponse((STATIC_DIRECTORY / "index.html").read_text(encoding="utf-8"))
 
+    @app.get("/painel", response_class=HTMLResponse, include_in_schema=False)
+    def management_panel() -> HTMLResponse:
+        """Exibir a interface de gerenciamento de produtos e pedidos."""
+
+        return HTMLResponse((STATIC_DIRECTORY / "painel.html").read_text(encoding="utf-8"))
+
     @app.get("/docs", response_class=HTMLResponse, include_in_schema=False)
     def custom_docs() -> HTMLResponse:
         """Servir o Swagger UI com tema e favicon próprios."""
