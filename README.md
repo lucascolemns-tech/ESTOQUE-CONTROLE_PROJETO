@@ -15,7 +15,6 @@ Este projeto demonstra decisões de persistência e concorrência além das oper
 - Página de apresentação: <http://localhost:8000/>
 - Painel de gerenciamento: <http://localhost:8000/painel>
 - Swagger interativo: <http://localhost:8000/docs>
-- Referência ReDoc: <http://localhost:8000/redoc>
 - Verificação de saúde: <http://localhost:8000/health>
 
 ## Funcionalidades

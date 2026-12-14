@@ -112,6 +112,7 @@ def create_app(
             },
         ],
         docs_url=None,
+        redoc_url=None,
         lifespan=lifespan,
         swagger_ui_parameters=SWAGGER_UI_PARAMETERS,
     )
