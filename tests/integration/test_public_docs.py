@@ -11,6 +11,7 @@ def test_landing_page_and_static_brand_assets(client: TestClient) -> None:
     assert landing.status_code == 200
     assert 'lang="pt-BR"' in landing.text
     assert "Estoque em ordem." in landing.text
+    assert 'href="/painel"' in landing.text
     assert 'href="/docs"' in landing.text
     assert 'href="/redoc"' in landing.text
     assert stylesheet.status_code == 200
@@ -43,6 +44,7 @@ def test_openapi_is_portuguese_and_keeps_existing_api_paths(client: TestClient) 
         "/health",
     }
     assert "/" not in schema["paths"]
+    assert "/painel" not in schema["paths"]
 
 
 def test_openapi_has_request_examples_and_error_envelopes(client: TestClient) -> None:
