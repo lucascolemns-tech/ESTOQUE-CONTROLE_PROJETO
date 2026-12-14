@@ -94,9 +94,6 @@ def create_app(
             "## Estoque protegido\n\n"
             "O PostgreSQL impede a venda acima do estoque com uma atualização condicional "
             "atômica, dentro da mesma transação que registra o pedido.\n\n"
-            "## Preços\n\n"
-            'Os preços são retornados como texto decimal (por exemplo, `"249.90"`) '
-            "para evitar arredondamentos de ponto flutuante."
         ),
         contact={"name": "Responsável pelo projeto"},
         license_info={"name": "MIT", "identifier": "MIT"},
