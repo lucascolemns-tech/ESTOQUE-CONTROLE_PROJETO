@@ -62,9 +62,5 @@ def test_insufficient_line_rolls_back_earlier_stock_decrement(db_session: Sessio
             ),
         )
 
-    assert db_session.scalar(
-        select(Product.stock_quantity).where(Product.id == first_id)
-    ) == 5
-    assert db_session.scalar(
-        select(Product.stock_quantity).where(Product.id == second_id)
-    ) == 1
+    assert db_session.scalar(select(Product.stock_quantity).where(Product.id == first_id)) == 5
+    assert db_session.scalar(select(Product.stock_quantity).where(Product.id == second_id)) == 1

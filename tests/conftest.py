@@ -69,12 +69,10 @@ def db_session(session_factory: sessionmaker[Session]) -> Generator[Session]:
 
 
 @pytest.fixture
-def app(
-    test_database_url: str, session_factory: sessionmaker[Session]
-) -> FastAPI:
+def app(test_database_url: str, session_factory: sessionmaker[Session]) -> FastAPI:
     """Create an application instance wired to the test database."""
 
-    settings = Settings(database_url=test_database_url)
+    settings = Settings(database_url=test_database_url, seed_demo_data=False)
     return create_app(settings=settings, session_factory=session_factory)
 
 
