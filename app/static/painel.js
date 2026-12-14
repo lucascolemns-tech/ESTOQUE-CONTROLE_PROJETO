@@ -19,7 +19,7 @@ const elements = {
 };
 
 const errorMessages = {
-  duplicate_sku: "Já existe um produto cadastrado com esse SKU.",
+  duplicate_sku: "Já existe um produto cadastrado com esse código.",
   insufficient_stock: "Estoque insuficiente. Revise as quantidades e tente novamente.",
   product_not_found: "Um produto do pedido não foi encontrado. Atualize o catálogo e tente novamente.",
   order_not_found: "Esse pedido não foi encontrado.",
