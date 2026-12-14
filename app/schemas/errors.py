@@ -2,11 +2,23 @@
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ErrorDetail(BaseModel):
-    """Machine-readable and human-readable error information."""
+    """Informação legível e identificável sobre um erro."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "code": "insufficient_stock",
+                    "message": "There is not enough stock for product 1.",
+                    "details": {"product_id": 1, "requested_quantity": 99},
+                }
+            ]
+        }
+    )
 
     code: str
     message: str
@@ -14,6 +26,20 @@ class ErrorDetail(BaseModel):
 
 
 class ErrorResponse(BaseModel):
-    """Envelope returned for all handled API errors."""
+    """Envelope padrão usado nas respostas de erro da API."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "error": {
+                        "code": "insufficient_stock",
+                        "message": "There is not enough stock for product 1.",
+                        "details": {"product_id": 1, "requested_quantity": 99},
+                    }
+                }
+            ]
+        }
+    )
 
     error: ErrorDetail

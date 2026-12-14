@@ -12,6 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Inventory and Orders API"
+    app_name: str = "Estoque e Pedidos"
     app_env: str = "development"
     database_url: str = "postgresql+psycopg://inventory:inventory_dev@localhost:5432/inventory"
+    seed_demo_data: bool = False

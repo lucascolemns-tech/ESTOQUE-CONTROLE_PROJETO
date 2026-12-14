@@ -19,11 +19,7 @@ def add_order(session: Session, items: list[OrderItem]) -> Order:
 def get_order(session: Session, order_id: int) -> Order | None:
     """Load an order and all its lines."""
 
-    statement = (
-        select(Order)
-        .where(Order.id == order_id)
-        .options(selectinload(Order.items))
-    )
+    statement = select(Order).where(Order.id == order_id).options(selectinload(Order.items))
     return session.scalars(statement).one_or_none()
 
 

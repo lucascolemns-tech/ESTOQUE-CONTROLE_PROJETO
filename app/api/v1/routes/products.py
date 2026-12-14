@@ -2,15 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.v1.docs import PRODUCT_CREATE_EXAMPLES, error_responses
 from app.db.session import get_session
-from app.schemas.errors import ErrorResponse
 from app.schemas.products import ProductCreate, ProductList, ProductRead, ProductUpdate
 from app.services import products as product_service
 
-router = APIRouter(prefix="/products", tags=["products"])
+router = APIRouter(prefix="/products", tags=["🛍️ Produtos"])
 SessionDependency = Annotated[Session, Depends(get_session)]
 
 
@@ -18,12 +18,15 @@ SessionDependency = Annotated[Session, Depends(get_session)]
     "",
     response_model=ProductRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a product",
-    description="Add a product with its initial price and available stock quantity.",
-    responses={409: {"model": ErrorResponse, "description": "SKU already exists"}},
+    summary="Criar produto",
+    description="Cadastre um produto com preço e quantidade inicial.",
+    responses=error_responses("duplicate_sku", "validation_error"),
 )
-def create_product(payload: ProductCreate, session: SessionDependency) -> ProductRead:
-    """Create one product."""
+def create_product(
+    payload: Annotated[ProductCreate, Body(openapi_examples=PRODUCT_CREATE_EXAMPLES)],
+    session: SessionDependency,
+) -> ProductRead:
+    """Cadastrar um produto."""
 
     return product_service.create_product(session, payload)
 
@@ -31,15 +34,15 @@ def create_product(payload: ProductCreate, session: SessionDependency) -> Produc
 @router.get(
     "",
     response_model=ProductList,
-    summary="List products",
-    description="Return products ordered by ID with offset-based pagination.",
+    summary="Listar produtos",
+    description="Consulte o catálogo com paginação por limite e deslocamento.",
 )
 def list_products(
     session: SessionDependency,
-    limit: Annotated[int, Query(ge=1, le=100, description="Maximum results (1–100)")] = 20,
-    offset: Annotated[int, Query(ge=0, description="Number of results to skip")] = 0,
+    limit: Annotated[int, Query(ge=1, le=100, description="Máximo de resultados (1 a 100).")] = 20,
+    offset: Annotated[int, Query(ge=0, description="Quantidade de resultados a pular.")] = 0,
 ) -> ProductList:
-    """Return one page of products."""
+    """Listar uma página de produtos."""
 
     return product_service.list_products_page(session, limit=limit, offset=offset)
 
@@ -47,12 +50,12 @@ def list_products(
 @router.get(
     "/{product_id}",
     response_model=ProductRead,
-    summary="Get a product",
-    description="Return one product by its database ID.",
-    responses={404: {"model": ErrorResponse, "description": "Product does not exist"}},
+    summary="Ver produto",
+    description="Consulte os dados de um produto pelo ID.",
+    responses=error_responses("product_not_found", "validation_error"),
 )
 def get_product(product_id: int, session: SessionDependency) -> ProductRead:
-    """Return one product."""
+    """Consultar um produto."""
 
     return product_service.get_product(session, product_id)
 
@@ -60,16 +63,13 @@ def get_product(product_id: int, session: SessionDependency) -> ProductRead:
 @router.patch(
     "/{product_id}",
     response_model=ProductRead,
-    summary="Update a product",
-    description="Partially update product details, price, or inventory quantity.",
-    responses={
-        404: {"model": ErrorResponse, "description": "Product does not exist"},
-        409: {"model": ErrorResponse, "description": "SKU already exists"},
-    },
+    summary="Atualizar produto",
+    description="Altere os dados, o preço ou a quantidade em estoque.",
+    responses=error_responses("product_not_found", "duplicate_sku", "validation_error"),
 )
 def update_product(
     product_id: int, payload: ProductUpdate, session: SessionDependency
 ) -> ProductRead:
-    """Apply one product update."""
+    """Atualizar os dados de um produto."""
 
     return product_service.update_product(session, product_id, payload)

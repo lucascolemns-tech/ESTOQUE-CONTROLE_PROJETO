@@ -55,9 +55,7 @@ def get_product(session: Session, product_id: int) -> ProductRead:
     return ProductRead.model_validate(product)
 
 
-def update_product(
-    session: Session, product_id: int, payload: ProductUpdate
-) -> ProductRead:
+def update_product(session: Session, product_id: int, payload: ProductUpdate) -> ProductRead:
     """Apply a partial product update in one transaction."""
 
     fields: dict[str, Any] = payload.model_dump(exclude_unset=True)

@@ -5,8 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inventory-order-api"
 version = "0.1.0"
-description = "An inventory and order API demonstrating safe concurrent stock updates."
+description = "API de estoque e pedidos com proteção contra vendas acima do saldo."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.15,<3.16"
 dependencies = [
     "alembic>=1.17,<2",

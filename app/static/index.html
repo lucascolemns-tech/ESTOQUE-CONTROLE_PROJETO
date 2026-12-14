@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Demonstração de uma API de estoque e pedidos que evita vendas acima do saldo disponível."
+    />
+    <meta name="theme-color" content="#10172a" />
+    <title>Estoque &amp; Pedidos — API de demonstração</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/site.css" />
+  </head>
+  <body>
+    <nav class="nav shell" aria-label="Navegação principal">
+      <a class="brand" href="/" aria-label="Estoque e Pedidos, início">
+        <img src="/static/logo.svg" alt="" width="38" height="38" />
+        <span>Estoque<span class="brand-mark">&amp;</span>Pedidos</span>
+      </a>
+      <a class="nav-link" href="/health"><span class="status-dot"></span> API disponível</a>
+    </nav>
+
+    <main>
+      <section class="hero shell">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> DEMONSTRAÇÃO INTERATIVA</p>
+          <h1>Estoque em ordem.<br /><span>Pedidos sem sustos.</span></h1>
+          <p class="hero-lede">
+            Um backend para cadastrar produtos e registrar compras com o saldo protegido,
+            mesmo quando várias pessoas tentam levar a última unidade.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/docs">
+              Explorar a API <span aria-hidden="true">↗</span>
+            </a>
+            <a class="button button-secondary" href="/redoc">
+              Ver referência <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="hero-note">Python 3.15 · FastAPI · PostgreSQL</p>
+        </div>
+
+        <div class="demo-card" aria-label="Exemplo de chamada para criar um pedido">
+          <div class="demo-card-head">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="request-method">POST</span>
+            <code>/api/v1/orders</code>
+          </div>
+          <pre><code><span class="code-muted">// um pedido, uma transação</span>
+{
+  <span class="code-key">"items"</span>: [
+    {
+      <span class="code-key">"product_id"</span>: <span class="code-number">1</span>,
+      <span class="code-key">"quantity"</span>: <span class="code-number">1</span>
+    }
+  ]
+}</code></pre>
+          <div class="demo-card-foot">
+            <span class="check-icon" aria-hidden="true">✓</span>
+            Estoque conferido e pedido registrado juntos
+          </div>
+        </div>
+        <div class="hero-orb hero-orb-one" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-two" aria-hidden="true"></div>
+      </section>
+
+      <section class="features shell" aria-labelledby="features-title">
+        <div class="section-heading">
+          <p class="eyebrow"><span class="eyebrow-line"></span> FEITO PARA SER CLARO</p>
+          <h2 id="features-title">O que você pode explorar</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon icon-cyan" aria-hidden="true">▦</div>
+            <h3>Catálogo simples</h3>
+            <p>Cadastre produtos, preços e quantidades. Consulte e atualize tudo pela API.</p>
+            <a href="/docs">Ver produtos <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="feature-card feature-card-highlight">
+            <div class="feature-icon icon-violet" aria-hidden="true">↗</div>
+            <h3>Compra protegida</h3>
+            <p>Uma atualização atômica no PostgreSQL impede que duas compras levem a última unidade.</p>
+            <a href="/docs">Criar pedido <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-green" aria-hidden="true">◷</div>
+            <h3>Histórico transparente</h3>
+            <p>Veja pedidos anteriores com o preço registrado no momento de cada compra.</p>
+            <a href="/docs">Ver histórico <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <a class="brand brand-footer" href="/">
+        <img src="/static/logo.svg" alt="" width="28" height="28" />
+        <span>Estoque<span class="brand-mark">&amp;</span>Pedidos</span>
+      </a>
+      <p>Projeto de portfólio · API documentada com OpenAPI</p>
+      <a href="/docs">Documentação <span aria-hidden="true">↗</span></a>
+    </footer>
+  </body>
+</html>
