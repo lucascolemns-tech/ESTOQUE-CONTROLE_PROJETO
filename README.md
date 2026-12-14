@@ -29,6 +29,19 @@ flowchart TD
 - Pytest, Ruff e Pyright
 - Docker Compose
 
+## Arquitetura
+
+O código separa transporte HTTP, regras de negócio e acesso ao banco:
+
+- `app/api/v1/routes/` recebe e responde às chamadas HTTP. As rotas delegam as operações aos serviços.
+- `app/schemas/` define os contratos de entrada e saída e valida os dados com Pydantic.
+- `app/services/` aplica as regras de produtos e pedidos. A criação de um pedido controla a transação que reduz o estoque e registra o pedido.
+- `app/repositories/` concentra as consultas SQLAlchemy usadas pelos serviços.
+- `app/models/` representa as tabelas `products`, `orders` e `order_items`.
+- `migrations/` mantém o histórico do schema gerenciado pelo Alembic.
+
+Essa divisão deixa as rotas pequenas e permite testar as regras de negócio sem colocar consultas SQL nos handlers.
+
 ## Como executar
 
 Pré-requisitos: Python 3.15 e Docker Desktop com Docker Compose. O banco roda em contêiner; não precisa instalar PostgreSQL na máquina.
@@ -40,7 +53,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-Abra <http://localhost:8000/> para a página inicial, <http://localhost:8000/docs> para testar a API ou <http://localhost:8000/redoc> para consultar a referência.
+Abra <http://localhost:8000/> para a página inicial, <http://localhost:8000/painel> para gerenciar produtos e pedidos, <http://localhost:8000/docs> para explorar a API ou <http://localhost:8000/redoc> para consultar a referência.
 
 Por padrão, `SEED_DEMO_DATA=true` inclui seis produtos de demonstração na inicialização, sem duplicar SKUs existentes. Para desligar os dados de exemplo, defina `SEED_DEMO_DATA=false` no `.env`. Com a API em execução, também é possível cadastrar os produtos manualmente pelo script:
 
@@ -92,6 +105,8 @@ RETURNING price;
 ```
 
 Se outra compra consumir o saldo enquanto esta atualização aguarda, o PostgreSQL reavalia a condição. Só a atualização que encontra saldo suficiente retorna uma linha; a outra recebe `409 Conflict`. A redução de estoque e o registro do pedido e dos itens pertencem à mesma transação. Qualquer falha desfaz todas as alterações.
+
+A atualização condicional foi escolhida porque testa a disponibilidade e altera o estoque em uma única instrução: não há uma leitura separada entre a checagem e a redução. O próprio PostgreSQL serializa atualizações concorrentes da mesma linha e reavalia a condição após a espera pelo bloqueio. `SELECT ... FOR UPDATE` também seria válido, mas exigiria selecionar e bloquear cada produto antes de conferir e atualizar o saldo. Ele pode ser útil quando a decisão depende de várias leituras, enquanto aqui a regra cabe diretamente no `UPDATE`. Em pedidos com vários produtos, a API processa os IDs em ordem crescente para reduzir a chance de deadlock entre pedidos sobrepostos.
 
 ## Testes e verificações
 
