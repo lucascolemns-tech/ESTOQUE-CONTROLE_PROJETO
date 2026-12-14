@@ -18,6 +18,7 @@ def test_panel_page_and_assets_are_served_in_portuguese(client: TestClient) -> N
     assert "@media (max-width: 600px)" in stylesheet.text
     assert script.status_code == 200
     assert 'request("/api/v1/products?limit=100")' in script.text
+    assert "request(`/api/v1/products/${productId}`)" in script.text
     assert 'request("/api/v1/orders?limit=100")' in script.text
     assert 'price: String(formData.get("price")).trim()' in script.text
     assert "insufficient_stock" in script.text
