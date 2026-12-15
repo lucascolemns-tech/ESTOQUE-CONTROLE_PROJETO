@@ -1,8 +1,10 @@
 # Estoque & Pedidos
 
+[🇧🇷 Português](README.md) · [🇺🇸 English](README.en.md)
+
 Backend de portfólio para gerenciar um catálogo e registrar pedidos sem vender unidades acima do estoque disponível.
 
-![Demonstração visual da interface do Estoque & Pedidos](docs/images/demo-projeto.gif)
+![Demonstração visual da interface do Estoque & Pedidos](docs/images/demo-projeto-compacto.gif)
 
 ## O projeto
 
