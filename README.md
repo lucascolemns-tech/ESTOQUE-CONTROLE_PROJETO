@@ -2,7 +2,7 @@
 
 Backend de portfólio para gerenciar um catálogo e registrar pedidos sem vender unidades acima do estoque disponível.
 
-![Prévia da documentação interativa — substitua por uma captura real de `/painel` ou `/docs`](docs/images/docs-preview-placeholder.svg)
+![Demonstração visual da interface do Estoque & Pedidos](docs/images/demo-projeto.gif)
 
 ## O projeto
 
